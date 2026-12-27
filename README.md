@@ -1,0 +1,93 @@
+# Yoctobe WhatsApp
+
+A WhatsApp panel for WordPress that is built to convert. The site asks the visitor what they need, and WhatsApp opens with the message already written and a reference code. The assistant on the business number reads the code, so it knows the site, the request, the language and the page before the first reply.
+
+- **Intent buttons, not a blank chat.** Up to five buttons, for example "Book a free demo", "Get pricing", "Ask an expert". The first one is the main one.
+- **Reference code in every message**, for example `(ref PM-DEMO-FR-128)`.
+- **English and French**, chosen from the page language (Polylang, WPML or the site language).
+- **Opens by itself at the right moment**: after 50% scroll on pages, or when a desktop visitor is about to leave. Once per visit, never after the visitor closes it. On phones a small prompt appears instead of the whole panel.
+- **QR code on desktop**, to continue on a phone.
+- **Block under blog posts** and a shortcode for buttons inside content.
+- **Next free slot** in the panel, when a slots address is set.
+- **Google Analytics events**, and an optional click log for matching bookings to pages and campaigns.
+- **One plugin for every site**, with presets for Yoctobe, Promed HIS, Prolab LIS and BlackFlow.
+- Small: about 3 KB of script and 2 KB of styles, compressed. No jQuery, no outside service. The QR script (8 KB) loads only on desktop, when the panel opens.
+- Every button is a plain WhatsApp link, so it still works when scripts are delayed or blocked.
+
+## Setting up
+
+1. Install and activate. The preset that matches the site's address is loaded.
+2. Open **Settings > WhatsApp panel** and enter the WhatsApp number with its country code. Nothing shows on the site until a number is saved.
+3. Check the buttons, texts and colours, then save.
+
+## Reference code
+
+Each message ends with `(ref SITE-BUTTON-LANGUAGE-PAGE)`:
+
+| Part | Example | Meaning |
+| --- | --- | --- |
+| Site | `PM` | Site code from the settings (`YB`, `PM`, `PL`, `BF`) |
+| Button | `DEMO` | Key of the button the visitor chose |
+| Language | `FR` | `EN` or `FR` |
+| Page | `128` | WordPress number of the page or post, `0` on lists and the blog index |
+| Extra | `Q` or `K3F9` | Optional. `Q` means the QR code was scanned. Four characters are a click number, added when a click log address is set |
+
+Pattern for the assistant:
+
+```
+\(ref ([A-Z0-9]{2,6})-([A-Z0-9]{1,12})-(EN|FR)-(\d+)(?:-([A-Z0-9]{1,4}))?\)
+```
+
+When the visitor taps the free slot, the message also carries it, for example `Preferred time: Tue 5 Jan, 10:00 (Europe/London).`
+
+## In content
+
+- `[yoctobe_whatsapp]` shows the block with every button. `title` and `text` replace its two lines.
+- `[yoctobe_whatsapp intent="DEMO" label="Book my demo"]` shows one button.
+- Any link or menu item that points to `#whatsapp` opens the panel.
+
+## Measuring
+
+Google Analytics (or the data layer) receives:
+
+- `whatsapp_open` with `trigger` (`click`, `scroll`, `exit`, `time`, `teaser`, `link`)
+- `whatsapp_click` with `intent`, `ref`, `placement` (`panel`, `post`, `shortcode`, and the same with `-slot`) and `language`
+- `whatsapp_teaser` when the phone prompt is shown
+
+Mark `whatsapp_click` as a key event to count conversions. The page also fires `ywa:open`, `ywa:click` and `ywa:teaser` for other scripts.
+
+## Optional addresses
+
+**Free slots address.** A `GET` address that answers JSON, with CORS allowed for the site:
+
+```json
+{ "slots": ["2027-01-05T10:00:00Z", "2027-01-05T14:30:00Z"] }
+```
+
+The panel shows the first slot that is at least 15 minutes away, in the visitor's own time zone. `{"next":"..."}` works too.
+
+**Click log address.** Each click is sent as a `POST` with a `text/plain` body holding JSON:
+
+```json
+{ "ref": "PM-DEMO-FR-128-K3F9", "click": "K3F9", "intent": "DEMO", "lang": "fr", "site": "promedhis.com", "page": 128, "path": "/fr/tarifs/", "placement": "panel", "slot": null, "utm": { "source": "linkedin", "campaign": "demo-fr" }, "from": "https://www.google.com", "at": "2027-01-04T09:12:44.000Z" }
+```
+
+The four characters at the end of the code are also in the WhatsApp message, so the service behind the number can match a booking to its click, page and campaign. Nothing is sent when this address is empty. If you use it, say so in the site's privacy policy.
+
+## For developers
+
+- `ywa_show` filter: return `false` to hide everything on a request.
+- `ywa_lang` filter: return `en` or `fr`.
+- With `SCRIPT_DEBUG` on, the site loads `assets/chat.js` instead of `assets/chat.min.js`.
+
+## Releasing
+
+Sites check `main` once an hour and install a higher version by themselves. **Whatever is on `main` goes live.**
+
+1. Change `assets/chat.js`, then rebuild: `npx terser assets/chat.js -c -m -o assets/chat.min.js`.
+2. Raise the version in `yoctobe-whatsapp.php`, in both places.
+3. Push to `main`. To skip the wait, open `/wp-json/ywa/v1/update` on a site.
+
+## Licence
+
+GPLv2 or later. The QR code is drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT licence, kept in `assets/qr.js`. WhatsApp is a trademark of its owner; this plugin is not made or endorsed by WhatsApp, and it ships a plain chat bubble instead of their logo.
