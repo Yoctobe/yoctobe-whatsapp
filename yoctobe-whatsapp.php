@@ -3,7 +3,7 @@
  * Plugin Name:       Yoctobe WhatsApp
  * Plugin URI:        https://github.com/yoctobe/yoctobe-whatsapp
  * Description:       WhatsApp panel built to convert. The visitor picks what they need, WhatsApp opens with the message already written and a reference code, and the assistant on your business number takes it from there. English and French, with presets for Yoctobe, Promed HIS, Prolab LIS and BlackFlow.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 6.1
  * Requires PHP:      7.4
  * Author:            Yoctobe
@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 if ( defined( 'YWA_VER' ) ) {
 	return;
 }
-define( 'YWA_VER', '1.0.1' );
+define( 'YWA_VER', '1.0.2' );
 define( 'YWA_FILE', __FILE__ );
 define( 'YWA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'YWA_URL', plugin_dir_url( __FILE__ ) );
