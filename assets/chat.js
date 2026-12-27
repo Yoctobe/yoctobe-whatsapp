@@ -361,6 +361,70 @@
 		open('link', true);
 	}
 
+	/* Another floating button or bar in the same corner (back to top, a phone toolbar): sit just above it. */
+	var lifted = 0;
+	var shift = 0;
+	var liftTimer = 0;
+	function fixedParent(el) {
+		for (var i = 0; el && el !== document.body && i < 8; i++, el = el.parentElement) {
+			if (window.getComputedStyle(el).position === 'fixed') {
+				return el;
+			}
+		}
+		return null;
+	}
+	function clearance() {
+		var r = launch.getBoundingClientRect();
+		if (!r.width || !document.elementsFromPoint) {
+			return;
+		}
+		if (!lifted) {
+			shift = 0;
+		}
+		var base = window.innerHeight - r.bottom - shift;
+		var points = [];
+		for (var col = 0; col < 6; col++) {
+			for (var row = 0; row < 3; row++) {
+				points.push([r.left + 3 + (r.width - 6) * col / 5, r.top + 3 + (r.height - 6) * row / 2]);
+			}
+		}
+		var need = 0;
+		var seen = [];
+		for (var p = 0; p < points.length; p++) {
+			var stack = document.elementsFromPoint(points[p][0], Math.min(points[p][1] + shift, window.innerHeight - 1));
+			for (var n = 0; n < stack.length; n++) {
+				if (root.contains(stack[n])) {
+					continue;
+				}
+				var f = fixedParent(stack[n]);
+				if (!f || seen.indexOf(f) >= 0) {
+					continue;
+				}
+				seen.push(f);
+				var b = f.getBoundingClientRect();
+				var cs = window.getComputedStyle(f);
+				if (b.height < 20 || b.height > 160 || b.top < window.innerHeight * 0.5 || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) {
+					continue;
+				}
+				need = Math.max(need, Math.round(window.innerHeight - b.top));
+			}
+		}
+		if (need !== lifted) {
+			lifted = need;
+			shift = need ? Math.max(0, need + 12 - base) : 0;
+			root.style.bottom = need ? need + 12 + 'px' : '';
+			root.style.setProperty('--ywa-lift', shift + 'px');
+		}
+	}
+	function clearanceSoon() {
+		window.clearTimeout(liftTimer);
+		liftTimer = window.setTimeout(clearance, 250);
+	}
+	window.addEventListener('scroll', clearanceSoon, { passive: true });
+	window.addEventListener('resize', clearanceSoon);
+	window.addEventListener('load', clearanceSoon);
+	clearanceSoon();
+
 	/* Opening by itself: once per visit, never after the visitor has closed the panel. On phones only a small prompt appears. */
 	function auto(trigger) {
 		if (opened || store('ywa_auto')) {

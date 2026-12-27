@@ -232,7 +232,15 @@ function ywa_admin_page() {
 				<tr>
 					<th scope="row"><label for="ywa-icon"><?php esc_html_e( 'Launcher icon', 'yoctobe-whatsapp' ); ?></label></th>
 					<td><?php ywa_admin_text( '[icon]', $s['icon'], 'id="ywa-icon" placeholder="https://"' ); ?>
-					<p class="description"><?php esc_html_e( 'Address of your own icon, for example the official WhatsApp one from their brand page. Empty uses a plain chat bubble.', 'yoctobe-whatsapp' ); ?></p></td>
+					<p class="description"><?php esc_html_e( 'Address of your own icon, for example the official WhatsApp one from their brand page. It is shown as it is, never recoloured. Empty uses a plain chat bubble.', 'yoctobe-whatsapp' ); ?></p></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="ywa-launch-style"><?php esc_html_e( 'Launcher shape', 'yoctobe-whatsapp' ); ?></label></th>
+					<td><select id="ywa-launch-style" name="ywa_settings[launch_style]">
+						<option value="pill" <?php selected( $s['launch_style'], 'pill' ); ?>><?php esc_html_e( 'Coloured button with the icon and the label', 'yoctobe-whatsapp' ); ?></option>
+						<option value="icon" <?php selected( $s['launch_style'], 'icon' ); ?>><?php esc_html_e( 'Your icon alone, with no background', 'yoctobe-whatsapp' ); ?></option>
+					</select>
+					<p class="description"><?php esc_html_e( 'The second choice needs a launcher icon above.', 'yoctobe-whatsapp' ); ?></p></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="ywa-slots"><?php esc_html_e( 'Free slots address', 'yoctobe-whatsapp' ); ?></label></th>

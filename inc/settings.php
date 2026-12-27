@@ -215,6 +215,7 @@ function ywa_defaults() {
 		'accent_text' => $p['accent_text'],
 		'launch_bg'   => '#25d366',
 		'launch_text' => '#073b2a',
+		'launch_style' => 'pill',
 		'position'    => 'right',
 		'logo'        => '',
 		'icon'        => '',
@@ -285,6 +286,38 @@ add_action( 'update_option_ywa_settings', 'ywa_flush', 10, 0 );
 add_action( 'add_option_ywa_settings', 'ywa_flush', 10, 0 );
 function ywa_flush() {
 	ywa_get( true );
+	ywa_purge_cache();
+}
+
+/** Page caches keep the old panel in the pages they stored: empty them when the settings change. Returns the caches cleared. */
+function ywa_purge_cache() {
+	$done = array();
+	if ( function_exists( 'wp_cache_clear_cache' ) ) {
+		wp_cache_clear_cache();
+		$done[] = 'WP Super Cache';
+	}
+	if ( function_exists( 'rocket_clean_domain' ) ) {
+		rocket_clean_domain();
+		$done[] = 'WP Rocket';
+	}
+	if ( has_action( 'litespeed_purge_all' ) ) {
+		do_action( 'litespeed_purge_all' );
+		$done[] = 'LiteSpeed Cache';
+	}
+	if ( function_exists( 'w3tc_flush_all' ) ) {
+		w3tc_flush_all();
+		$done[] = 'W3 Total Cache';
+	}
+	if ( isset( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+		$GLOBALS['wp_fastest_cache']->deleteCache( true );
+		$done[] = 'WP Fastest Cache';
+	}
+	if ( function_exists( 'sg_cachepress_purge_cache' ) ) {
+		sg_cachepress_purge_cache();
+		$done[] = 'SiteGround';
+	}
+	do_action( 'ywa_purge_cache' );
+	return $done;
 }
 
 /** Language of the page: fr for French, en for everything else. */
@@ -339,7 +372,8 @@ function ywa_sanitize( $in ) {
 		$c         = sanitize_hex_color( isset( $in[ $k ] ) ? $in[ $k ] : '' );
 		$out[ $k ] = $c ? $c : $d[ $k ];
 	}
-	$out['position'] = isset( $in['position'] ) && 'left' === $in['position'] ? 'left' : 'right';
+	$out['position']     = isset( $in['position'] ) && 'left' === $in['position'] ? 'left' : 'right';
+	$out['launch_style'] = isset( $in['launch_style'] ) && 'icon' === $in['launch_style'] ? 'icon' : 'pill';
 	foreach ( array( 'logo', 'icon', 'slots_url', 'track_url', 'alt_url_en', 'alt_url_fr' ) as $k ) {
 		$out[ $k ] = esc_url_raw( isset( $in[ $k ] ) ? trim( (string) $in[ $k ] ) : '', array( 'http', 'https' ) );
 	}
@@ -406,4 +440,5 @@ function ywa_activate() {
 	if ( false === get_option( 'ywa_settings', false ) ) {
 		add_option( 'ywa_settings', ywa_defaults(), '', true );
 	}
+	ywa_purge_cache();
 }

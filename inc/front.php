@@ -177,10 +177,10 @@ add_action( 'wp_footer', function () {
 		</div>
 	</div>
 	<button type="button" class="ywa-teaser" hidden><?php echo esc_html( ywa_intent_text( $s['intents'][0], 'label', $lang ) ); ?></button>
-	<a class="ywa-launch" href="<?php echo esc_url( ywa_link( $s['intents'][0], $lang ) ); ?>" target="_blank" rel="noopener nofollow" aria-controls="ywa-panel" aria-label="<?php echo esc_attr( ywa_text( 'panel_label' ) ); ?>" data-ywa-i="0" data-ywa-p="launcher">
+	<a class="ywa-launch<?php echo 'icon' === $s['launch_style'] && '' !== $s['icon'] ? ' ywa-launch--icon' : ''; ?>" href="<?php echo esc_url( ywa_link( $s['intents'][0], $lang ) ); ?>" target="_blank" rel="noopener nofollow" aria-controls="ywa-panel" aria-label="<?php echo esc_attr( ywa_text( 'panel_label' ) ); ?>" data-ywa-i="0" data-ywa-p="launcher">
 		<?php
 		if ( '' !== $s['icon'] ) {
-			echo '<img src="' . esc_url( $s['icon'] ) . '" alt="" width="26" height="26">';
+			echo '<img src="' . esc_url( $s['icon'] ) . '" alt="" width="60" height="60" decoding="async">';
 		} else {
 			echo ywa_icon( 'bubble' ); // phpcs:ignore
 		}

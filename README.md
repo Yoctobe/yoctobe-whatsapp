@@ -10,8 +10,10 @@ A WhatsApp panel for WordPress that is built to convert. The site asks the visit
 - **Block under blog posts** and a shortcode for buttons inside content.
 - **Next free slot** in the panel, when a slots address is set.
 - **Google Analytics events**, and an optional click log for matching bookings to pages and campaigns.
+- **Stays out of the way of other buttons.** When a back-to-top button or a phone toolbar sits in the same corner, the launcher moves just above it.
+- **Your own launcher icon**, shown as it is and never recoloured, inside the coloured button or alone.
 - **One plugin for every site**, with presets for Yoctobe, Promed HIS, Prolab LIS and BlackFlow.
-- Small: about 3 KB of script and 2 KB of styles, compressed. No jQuery, no outside service. The QR script (8 KB) loads only on desktop, when the panel opens.
+- Small: about 3.5 KB of script and 2 KB of styles, compressed. No jQuery, no outside service. The QR script (8 KB) loads only on desktop, when the panel opens.
 - Every button is a plain WhatsApp link, so it still works when scripts are delayed or blocked.
 
 ## Setting up
@@ -19,6 +21,12 @@ A WhatsApp panel for WordPress that is built to convert. The site asks the visit
 1. Install and activate. The preset that matches the site's address is loaded.
 2. Open **Settings > WhatsApp panel** and enter the WhatsApp number with its country code. Nothing shows on the site until a number is saved.
 3. Check the buttons, texts and colours, then save.
+
+Saving clears the page cache (WP Super Cache, WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Fastest Cache, SiteGround), so visitors see the change at once.
+
+### The WhatsApp logo
+
+The plugin ships a plain chat bubble. To show the official WhatsApp logo, download it from Meta's WhatsApp brand page, upload it to the media library and paste its address under **Launcher icon**. Meta's guidelines ask for their own files, unmodified, which is why the logo is not part of this repository.
 
 ## Reference code
 
@@ -74,10 +82,18 @@ The panel shows the first slot that is at least 15 minutes away, in the visitor'
 
 The four characters at the end of the code are also in the WhatsApp message, so the service behind the number can match a booking to its click, page and campaign. Nothing is sent when this address is empty. If you use it, say so in the site's privacy policy.
 
+## Settings from an assistant
+
+On WordPress 6.9 and later the plugin registers two abilities, for administrators only:
+
+- `yoctobe-whatsapp/get-settings` returns the saved settings, the built-in texts and the preset names.
+- `yoctobe-whatsapp/update-settings` takes `{"settings": {...}}` with only the keys to change, and an optional `"preset"`. It runs the same checks as the settings page and clears the page cache. With no input it only clears the cache.
+
 ## For developers
 
 - `ywa_show` filter: return `false` to hide everything on a request.
 - `ywa_lang` filter: return `en` or `fr`.
+- `ywa_purge_cache` action: runs whenever the plugin clears page caches, for a cache it does not know.
 - With `SCRIPT_DEBUG` on, the site loads `assets/chat.js` instead of `assets/chat.min.js`.
 
 ## Releasing
