@@ -230,6 +230,11 @@ function ywa_defaults() {
 		'track_url'   => '',
 		'alt_url_en'  => '',
 		'alt_url_fr'  => '',
+		'talk_url'     => '',
+		'talk_form_en' => '',
+		'talk_form_fr' => '',
+		'talk_call'    => 1,
+		'privacy_url'  => '',
 		't_en'        => array(),
 		't_fr'        => array(),
 	);
@@ -250,6 +255,18 @@ function ywa_builtin( $lang ) {
 			'cta_text'    => 'Message us on WhatsApp. Replies in under a minute.',
 			'panel_label' => 'Contact us on WhatsApp',
 			'close'       => 'Close',
+			'talk'        => 'Talk to our AI assistant',
+			'talk_text'   => 'Ask out loud. It answers at once and can book a meeting for you.',
+			'talk_name'   => 'Name',
+			'talk_email'  => 'Email',
+			'talk_phone'  => 'Phone (optional)',
+			'talk_here'   => 'Talk here',
+			'talk_call'   => 'Call on WhatsApp',
+			'talk_note'   => 'We keep your details and a written copy of the conversation to answer you. The sound is never kept.',
+			'talk_policy' => 'Privacy policy',
+			'talk_wait'   => 'One moment...',
+			'talk_scan'   => 'Scan with your phone to call the assistant on WhatsApp.',
+			'talk_back'   => 'Back',
 		),
 		'fr' => array(
 			'trust'       => "Réponse en moins d'une minute",
@@ -263,6 +280,18 @@ function ywa_builtin( $lang ) {
 			'cta_text'    => "Écrivez-nous sur WhatsApp. Réponse en moins d'une minute.",
 			'panel_label' => 'Nous contacter sur WhatsApp',
 			'close'       => 'Fermer',
+			'talk'        => 'Parler à notre assistant IA',
+			'talk_text'   => 'Posez vos questions à voix haute. Il répond tout de suite et peut réserver un rendez-vous.',
+			'talk_name'   => 'Nom',
+			'talk_email'  => 'E-mail',
+			'talk_phone'  => 'Téléphone (facultatif)',
+			'talk_here'   => 'Parler ici',
+			'talk_call'   => 'Appeler sur WhatsApp',
+			'talk_note'   => "Nous conservons vos coordonnées et une copie écrite de la conversation pour vous répondre. Le son n'est jamais conservé.",
+			'talk_policy' => 'Politique de confidentialité',
+			'talk_wait'   => 'Un instant...',
+			'talk_scan'   => "Scannez avec votre téléphone pour appeler l'assistant sur WhatsApp.",
+			'talk_back'   => 'Retour',
 		),
 	);
 	return isset( $t[ $lang ] ) ? $t[ $lang ] : $t['en'];
@@ -374,12 +403,12 @@ function ywa_sanitize( $in ) {
 	}
 	$out['position']     = isset( $in['position'] ) && 'left' === $in['position'] ? 'left' : 'right';
 	$out['launch_style'] = isset( $in['launch_style'] ) && 'icon' === $in['launch_style'] ? 'icon' : 'pill';
-	foreach ( array( 'logo', 'icon', 'slots_url', 'track_url', 'alt_url_en', 'alt_url_fr' ) as $k ) {
+	foreach ( array( 'logo', 'icon', 'slots_url', 'track_url', 'alt_url_en', 'alt_url_fr', 'talk_url', 'talk_form_en', 'talk_form_fr', 'privacy_url' ) as $k ) {
 		$out[ $k ] = esc_url_raw( isset( $in[ $k ] ) ? trim( (string) $in[ $k ] ) : '', array( 'http', 'https' ) );
 	}
 	$out['auto']   = isset( $in['auto'] ) && in_array( $in['auto'], array( 'pages', 'all', 'none' ), true ) ? $in['auto'] : $d['auto'];
 	$out['scroll'] = min( 100, max( 10, isset( $in['scroll'] ) ? (int) $in['scroll'] : $d['scroll'] ) );
-	foreach ( array( 'exit', 'post_cta', 'qr' ) as $k ) {
+	foreach ( array( 'exit', 'post_cta', 'qr', 'talk_call' ) as $k ) {
 		$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 	}
 	$out['hide'] = sanitize_textarea_field( isset( $in['hide'] ) ? $in['hide'] : '' );

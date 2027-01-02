@@ -63,6 +63,18 @@ function ywa_admin_page() {
 		'cta_text'    => __( 'Block under posts: text', 'yoctobe-whatsapp' ),
 		'panel_label' => __( 'Name read by screen readers', 'yoctobe-whatsapp' ),
 		'close'       => __( 'Close button', 'yoctobe-whatsapp' ),
+		'talk'        => __( 'Voice agent: button and title', 'yoctobe-whatsapp' ),
+		'talk_text'   => __( 'Voice agent: line under the title', 'yoctobe-whatsapp' ),
+		'talk_name'   => __( 'Voice agent: name', 'yoctobe-whatsapp' ),
+		'talk_email'  => __( 'Voice agent: email', 'yoctobe-whatsapp' ),
+		'talk_phone'  => __( 'Voice agent: phone', 'yoctobe-whatsapp' ),
+		'talk_here'   => __( 'Voice agent: talk on the page', 'yoctobe-whatsapp' ),
+		'talk_call'   => __( 'Voice agent: call on WhatsApp', 'yoctobe-whatsapp' ),
+		'talk_note'   => __( 'Voice agent: privacy note', 'yoctobe-whatsapp' ),
+		'talk_policy' => __( 'Voice agent: privacy link', 'yoctobe-whatsapp' ),
+		'talk_wait'   => __( 'Voice agent: while it opens', 'yoctobe-whatsapp' ),
+		'talk_scan'   => __( 'Voice agent: text under the call QR code', 'yoctobe-whatsapp' ),
+		'talk_back'   => __( 'Voice agent: back', 'yoctobe-whatsapp' ),
 	);
 	$example = $s['code'] . '-' . $s['intents'][0]['key'] . '-EN-128';
 	?>
@@ -141,6 +153,34 @@ function ywa_admin_page() {
 					</tr>
 				<?php endfor; ?>
 				</tbody>
+			</table>
+
+			<h2><?php esc_html_e( 'Voice agent', 'yoctobe-whatsapp' ); ?></h2>
+			<p><?php esc_html_e( 'Adds a button to the panel. The visitor leaves a name, an email address and, if they wish, a phone number, then talks with the agent on the page or calls it on WhatsApp.', 'yoctobe-whatsapp' ); ?></p>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="ywa-talk-url"><?php esc_html_e( 'Agent address', 'yoctobe-whatsapp' ); ?></label></th>
+					<td><?php ywa_admin_text( '[talk_url]', $s['talk_url'], 'id="ywa-talk-url" placeholder="https://"' ); ?>
+					<p class="description"><?php esc_html_e( 'In Rayan BI, open the voice agent and copy the line under "Or share its address". Change it here at any time. Empty hides the button.', 'yoctobe-whatsapp' ); ?></p></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="ywa-talk-en"><?php esc_html_e( 'Form for the details, English', 'yoctobe-whatsapp' ); ?></label></th>
+					<td><?php ywa_admin_text( '[talk_form_en]', $s['talk_form_en'], 'id="ywa-talk-en" placeholder="https://"' ); ?>
+					<p class="description"><?php echo wp_kses_post( __( 'Address of a Rayan BI form, without captcha, whose questions have the keys <code>first_name</code>, <code>email</code> and <code>phone</code>. It creates the contact, so the agent knows who is talking. With no form at all, the agent opens without asking for details.', 'yoctobe-whatsapp' ) ); ?></p></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="ywa-talk-fr"><?php esc_html_e( 'Form for the details, French', 'yoctobe-whatsapp' ); ?></label></th>
+					<td><?php ywa_admin_text( '[talk_form_fr]', $s['talk_form_fr'], 'id="ywa-talk-fr" placeholder="https://"' ); ?></td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'WhatsApp call', 'yoctobe-whatsapp' ); ?></th>
+					<td><?php ywa_admin_check( 'talk_call', __( 'Also offer to call the agent on the WhatsApp number above (it must accept calls). On desktop, a QR code opens the call on a phone.', 'yoctobe-whatsapp' ) ); ?></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="ywa-privacy"><?php esc_html_e( 'Privacy policy', 'yoctobe-whatsapp' ); ?></label></th>
+					<td><?php ywa_admin_text( '[privacy_url]', $s['privacy_url'], 'id="ywa-privacy" placeholder="' . esc_attr( (string) get_privacy_policy_url() ) . '"' ); ?>
+					<p class="description"><?php esc_html_e( 'Linked under the form. Empty uses the page chosen in Settings > Privacy.', 'yoctobe-whatsapp' ); ?></p></td>
+				</tr>
 			</table>
 
 			<h2><?php esc_html_e( 'Behaviour', 'yoctobe-whatsapp' ); ?></h2>
@@ -260,7 +300,7 @@ function ywa_admin_page() {
 		<h2><?php esc_html_e( 'Using it', 'yoctobe-whatsapp' ); ?></h2>
 		<ul class="ul-disc">
 			<li><?php echo wp_kses_post( __( 'Block with every button: <code>[yoctobe_whatsapp]</code>. One button: <code>[yoctobe_whatsapp intent="KEY" label="Your label"]</code>.', 'yoctobe-whatsapp' ) ); ?></li>
-			<li><?php echo wp_kses_post( __( 'Any link or menu item that points to <code>#whatsapp</code> opens the panel.', 'yoctobe-whatsapp' ) ); ?></li>
+			<li><?php echo wp_kses_post( __( 'Any link or menu item that points to <code>#whatsapp</code> opens the panel, and one to <code>#talk</code> opens it on the voice agent.', 'yoctobe-whatsapp' ) ); ?></li>
 			<li><?php echo wp_kses_post( __( 'Google Analytics receives <code>whatsapp_open</code> and <code>whatsapp_click</code>. Mark <code>whatsapp_click</code> as a key event to count conversions.', 'yoctobe-whatsapp' ) ); ?></li>
 			<li>
 				<?php

@@ -15,6 +15,9 @@ function ywa_icon( $name ) {
 		'question' => '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.8M12 17h.01"/>',
 		'clock'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 		'chevron'  => '<path d="M9 6l6 6-6 6"/>',
+		'mic'      => '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+		'phone'    => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+		'back'     => '<path d="M15 6l-6 6 6 6"/>',
 		'close'    => '<path d="M6 6l12 12M18 6L6 18"/>',
 		'bubble'   => '<path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>',
 	);
@@ -122,8 +125,77 @@ function ywa_config() {
 		'slots'   => $s['slots_url'],
 		'track'   => $s['track_url'],
 		'slotMsg' => ywa_text( 'slot_msg' ),
+		'talk'    => '' === $s['talk_url'] ? null : array(
+			'u' => $s['talk_url'],
+			'f' => ywa_talk_form( $lang ),
+			'q' => $s['talk_call'] ? YWA_URL . 'assets/qr.min.js?ver=' . YWA_VER : '',
+		),
 	);
 }
+
+/** Address of the form that receives the visitor's details before a talk. Each language falls back to the other one. */
+function ywa_talk_form( $lang ) {
+	$s = ywa_get();
+	$o = 'fr' === $lang ? 'en' : 'fr';
+	return '' !== $s[ 'talk_form_' . $lang ] ? $s[ 'talk_form_' . $lang ] : $s[ 'talk_form_' . $o ];
+}
+
+/** The button that opens the voice agent. Without the script it is a plain link to the agent's own page. */
+function ywa_talk_button() {
+	$s = ywa_get();
+	if ( '' === $s['talk_url'] ) {
+		return '';
+	}
+	return '<a class="ywa-int ywa-int--talk" href="' . esc_url( $s['talk_url'] ) . '" target="_blank" rel="noopener nofollow" data-ywa-talk>'
+		. ywa_icon( 'mic' ) . '<span class="ywa-int-t">' . esc_html( ywa_text( 'talk' ) ) . '</span>' . ywa_icon( 'chevron' ) . '</a>';
+}
+
+/** The details form, then the place where the agent opens. Both stay hidden until the visitor asks for them. */
+function ywa_talk_views() {
+	$s = ywa_get();
+	if ( '' === $s['talk_url'] ) {
+		return '';
+	}
+	$policy = '' !== $s['privacy_url'] ? $s['privacy_url'] : (string) get_privacy_policy_url();
+	$back   = '<button type="button" class="ywa-back">' . ywa_icon( 'back' ) . '<span>' . esc_html( ywa_text( 'talk_back' ) ) . '</span></button>';
+	$field  = function ( $name, $type, $label, $auto, $required ) {
+		return '<label class="ywa-f"><span>' . esc_html( $label ) . '</span><input type="' . $type . '" name="' . $name . '" autocomplete="' . $auto . '" maxlength="200"' . ( $required ? ' required' : '' ) . '></label>';
+	};
+	return '<form class="ywa-body ywa-talk" hidden>' . $back
+		. '<p class="ywa-h">' . esc_html( ywa_text( 'talk' ) ) . '</p><p class="ywa-q">' . esc_html( ywa_text( 'talk_text' ) ) . '</p>'
+		. $field( 'first_name', 'text', ywa_text( 'talk_name' ), 'name', true )
+		. $field( 'email', 'email', ywa_text( 'talk_email' ), 'email', true )
+		. $field( 'phone', 'tel', ywa_text( 'talk_phone' ), 'tel', false )
+		. '<button type="submit" class="ywa-go" value="here">' . ywa_icon( 'mic' ) . '<span>' . esc_html( ywa_text( 'talk_here' ) ) . '</span></button>'
+		. ( $s['talk_call'] ? '<button type="submit" class="ywa-go ywa-go--2" value="call">' . ywa_icon( 'phone' ) . '<span>' . esc_html( ywa_text( 'talk_call' ) ) . '</span></button>' : '' )
+		. '<p class="ywa-note">' . esc_html( ywa_text( 'talk_note' ) ) . ( '' !== $policy ? ' <a href="' . esc_url( $policy ) . '" target="_blank" rel="noopener">' . esc_html( ywa_text( 'talk_policy' ) ) . '</a>' : '' ) . '</p></form>'
+		. '<div class="ywa-body ywa-live" hidden>' . $back . '<p class="ywa-q ywa-wait" role="status">' . esc_html( ywa_text( 'talk_wait' ) ) . '</p><div class="ywa-stage" data-title="' . esc_attr( ywa_text( 'talk' ) ) . '"></div>'
+		. '<div class="ywa-scan" hidden><div class="ywa-qr-img"></div><p class="ywa-q">' . esc_html( ywa_text( 'talk_scan' ) ) . '</p></div></div>';
+}
+
+/**
+ * Some themes and security plugins send "Permissions-Policy: microphone=()", which also silences a voice agent
+ * shown inside the page. Open the microphone for this site and the agent's address only, and keep the rest of the header.
+ */
+add_action( 'send_headers', function () {
+	$s = ywa_get();
+	$p = wp_parse_url( $s['talk_url'] );
+	if ( '' === $s['number'] || empty( $p['scheme'] ) || empty( $p['host'] ) || headers_sent() || is_admin() ) {
+		return;
+	}
+	$allow = 'microphone=(self "' . $p['scheme'] . '://' . $p['host'] . ( empty( $p['port'] ) ? '' : ':' . (int) $p['port'] ) . '")';
+	$found = array();
+	foreach ( headers_list() as $h ) {
+		if ( 0 === stripos( $h, 'Permissions-Policy:' ) ) {
+			$found[] = trim( substr( $h, 19 ) );
+		}
+	}
+	$old = implode( ', ', $found );
+	$new = preg_replace( '/\bmicrophone=(?:\([^)]*\)|[^,\s]+)/i', $allow, $old );
+	if ( $new && $new !== $old ) {
+		header( 'Permissions-Policy: ' . $new );
+	}
+}, 999 );
 
 function ywa_assets() {
 	if ( wp_style_is( 'ywa', 'enqueued' ) ) {
@@ -167,14 +239,15 @@ add_action( 'wp_footer', function () {
 			<div class="ywa-head-t"><strong><?php echo esc_html( $s['brand'] ); ?></strong><span><i></i><?php echo esc_html( ywa_text( 'trust' ) ); ?></span></div>
 			<button type="button" class="ywa-x" aria-label="<?php echo esc_attr( ywa_text( 'close' ) ); ?>"><?php echo ywa_icon( 'close' ); // phpcs:ignore ?></button>
 		</div>
-		<div class="ywa-body">
+		<div class="ywa-body ywa-home">
 			<p class="ywa-q"><?php echo esc_html( ywa_text( 'question' ) ); ?></p>
-			<?php echo ywa_buttons( 'panel' ) . ywa_slot_link( 'panel' ); // phpcs:ignore ?>
+			<?php echo ywa_buttons( 'panel' ) . ywa_talk_button() . ywa_slot_link( 'panel' ); // phpcs:ignore ?>
 			<?php if ( $s['qr'] ) : ?>
 			<div class="ywa-qr" hidden><div class="ywa-qr-img"></div><span><?php echo esc_html( ywa_text( 'qr' ) ); ?></span></div>
 			<?php endif; ?>
 			<a class="ywa-alt" href="<?php echo esc_url( $alt ); ?>"><?php echo esc_html( ywa_text( 'alt' ) ); ?></a>
 		</div>
+		<?php echo ywa_talk_views(); // phpcs:ignore ?>
 	</div>
 	<button type="button" class="ywa-teaser" hidden><?php echo esc_html( ywa_intent_text( $s['intents'][0], 'label', $lang ) ); ?></button>
 	<a class="ywa-launch<?php echo 'icon' === $s['launch_style'] && '' !== $s['icon'] ? ' ywa-launch--icon' : ''; ?>" href="<?php echo esc_url( ywa_link( $s['intents'][0], $lang ) ); ?>" target="_blank" rel="noopener nofollow" aria-controls="ywa-panel" aria-label="<?php echo esc_attr( ywa_text( 'panel_label' ) ); ?>" data-ywa-i="0" data-ywa-p="launcher">

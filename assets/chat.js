@@ -25,8 +25,13 @@
 	var slotAsked = false;
 	var qrShown = -1;
 	var qrWanted = 0;
-	var qrLoading = false;
+	var qrQueue = [];
 	var teaserTimer = 0;
+	var home = root.querySelector('.ywa-home');
+	var talk = cfg.talk ? root.querySelector('.ywa-talk') : null;
+	var live = cfg.talk ? root.querySelector('.ywa-live') : null;
+	var talking = false;
+	var turn = 0;
 
 	launch.setAttribute('role', 'button');
 	launch.setAttribute('aria-expanded', 'false');
@@ -202,6 +207,7 @@
 			return;
 		}
 		opened = false;
+		show(home);
 		var inside = panel.contains(document.activeElement);
 		panel.hidden = true;
 		root.classList.remove('is-open');
@@ -266,25 +272,42 @@
 			return;
 		}
 		qrWanted = i;
-		if (typeof window.qrcode !== 'function') {
-			if (!qrLoading) {
-				qrLoading = true;
-				var s = document.createElement('script');
-				s.src = cfg.qr;
-				s.async = true;
-				s.onload = function () {
-					showQr(qrWanted);
-				};
-				document.head.appendChild(s);
+		needQr(cfg.qr, function () {
+			if (qrWanted !== qrShown && drawQr(box.querySelector('.ywa-qr-img'), link(qrWanted, 'Q'))) {
+				box.hidden = false;
+				qrShown = qrWanted;
 			}
+		});
+	}
+
+	/* Loads the QR script once, then runs what was waiting for it. */
+	function needQr(src, then) {
+		if (typeof window.qrcode === 'function') {
+			then();
 			return;
 		}
-		if (i === qrShown) {
+		qrQueue.push(then);
+		if (qrQueue.length > 1) {
 			return;
 		}
+		var s = document.createElement('script');
+		s.src = src;
+		s.async = true;
+		s.onload = function () {
+			qrQueue.splice(0).forEach(function (f) {
+				f();
+			});
+		};
+		s.onerror = function () {
+			qrQueue = [];
+		};
+		document.head.appendChild(s);
+	}
+
+	function drawQr(el, text) {
 		try {
 			var q = window.qrcode(0, 'L');
-			q.addData(link(i, 'Q'));
+			q.addData(text);
 			q.make();
 			var n = q.getModuleCount();
 			var d = '';
@@ -296,10 +319,161 @@
 				}
 			}
 			var size = n + 8;
-			box.querySelector('.ywa-qr-img').innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ' + size + ' ' + size + '" shape-rendering="crispEdges" role="img" aria-label="QR"><rect x="-4" y="-4" width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
-			box.hidden = false;
-			qrShown = i;
+			el.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ' + size + ' ' + size + '" shape-rendering="crispEdges" role="img" aria-label="QR"><rect x="-4" y="-4" width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+			return true;
+		} catch (e) {
+			return false;
+		}
+	}
+
+	/* One view at a time: the buttons, the details form, or the agent. Leaving the agent's view ends the talk. */
+	function show(view) {
+		turn++;
+		if (!talk) {
+			return;
+		}
+		if (talking && view !== live) {
+			live.querySelector('.ywa-stage').innerHTML = '';
+			talking = false;
+		}
+		home.hidden = view !== home;
+		talk.hidden = view !== talk;
+		live.hidden = view !== live;
+		panel.classList.toggle('is-live', view === live);
+	}
+
+	function part(name, on) {
+		live.querySelector(name).hidden = !on;
+	}
+
+	function newId() {
+		if (window.crypto.randomUUID) {
+			return window.crypto.randomUUID();
+		}
+		var b = window.crypto.getRandomValues(new Uint8Array(16));
+		b[6] = b[6] & 15 | 64;
+		b[8] = b[8] & 63 | 128;
+		var h = Array.prototype.map.call(b, function (x) {
+			return (x + 256).toString(16).slice(1);
+		}).join('');
+		return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-');
+	}
+
+	/* The visitor number Rayan BI's own script keeps, when it is on the site. Otherwise a new one, which is stored nowhere. */
+	function visitorId() {
+		try {
+			var known = window.localStorage.getItem('rayanbi');
+			if (/^[0-9a-f-]{36}$/i.test(known || '')) {
+				return known;
+			}
 		} catch (e) {}
+		return newId();
+	}
+
+	function withQuery(address, data) {
+		var u = new URL(address, window.location.href);
+		for (var k in data) {
+			if (Object.prototype.hasOwnProperty.call(data, k)) {
+				u.searchParams.set(k, data[k]);
+			}
+		}
+		return u.href;
+	}
+
+	function pageUrl() {
+		return window.location.href.slice(0, 1000);
+	}
+
+	/* Creates the contact. The talk opens with the same visitor number, so the agent knows who it is talking to. */
+	function sendDetails(id) {
+		var body = new URLSearchParams();
+		['first_name', 'email', 'phone'].forEach(function (k) {
+			body.append(k, talk.elements[k].value.trim());
+		});
+		return window.fetch(withQuery(cfg.talk.f, { url: pageUrl(), visitor: id }), {
+			method: 'POST',
+			mode: 'no-cors',
+			credentials: 'omit',
+			keepalive: true,
+			body: body
+		}).catch(function () {});
+	}
+
+	function startTalk(id, ready) {
+		show(live);
+		var mine = turn;
+		part('.ywa-wait', true);
+		part('.ywa-stage', false);
+		part('.ywa-scan', false);
+		var opens = function () {
+			if (mine !== turn || talking) {
+				return;
+			}
+			talking = true;
+			var stage = live.querySelector('.ywa-stage');
+			var f = document.createElement('iframe');
+			f.title = stage.getAttribute('data-title');
+			f.allow = 'microphone; autoplay';
+			f.src = withQuery(cfg.talk.u, { url: pageUrl(), visitor: id, lang: cfg.lang });
+			stage.innerHTML = '';
+			stage.appendChild(f);
+			part('.ywa-wait', false);
+			part('.ywa-stage', true);
+		};
+		/* The details usually take a second or two to arrive. Never keep the visitor longer than six. */
+		ready.then(opens);
+		window.setTimeout(opens, 6000);
+	}
+
+	/* WhatsApp opens call links on phones only, so a desktop visitor gets the link as a QR code. */
+	function startCall() {
+		var to = 'https://wa.me/call/' + cfg.n + '?biz_payload=' + encodeURIComponent(cfg.code + '-TALK-' + cfg.lang.toUpperCase() + '-' + cfg.id);
+		if (!desktop) {
+			window.open(to, '_blank', 'noopener');
+			return;
+		}
+		show(live);
+		var mine = turn;
+		part('.ywa-wait', true);
+		part('.ywa-stage', false);
+		part('.ywa-scan', false);
+		needQr(cfg.talk.q, function () {
+			if (mine === turn && drawQr(live.querySelector('.ywa-scan .ywa-qr-img'), to)) {
+				part('.ywa-wait', false);
+				part('.ywa-scan', true);
+			}
+		});
+	}
+
+	function openTalk(trigger) {
+		if (!opened) {
+			open(trigger, true);
+		}
+		if (talking) {
+			return;
+		}
+		report('talk', { step: 'open', language: cfg.lang });
+		if (!cfg.talk.f) {
+			startTalk(visitorId(), Promise.resolve());
+			return;
+		}
+		show(talk);
+		talk.elements.first_name.focus({ preventScroll: true });
+	}
+
+	if (talk) {
+		talk.addEventListener('submit', function (e) {
+			e.preventDefault();
+			var call = e.submitter && e.submitter.value === 'call';
+			var id = visitorId();
+			var sent = sendDetails(id);
+			report('talk', { step: call ? 'call' : 'here', language: cfg.lang });
+			if (call) {
+				startCall();
+			} else {
+				startTalk(id, sent);
+			}
+		});
 	}
 
 	function onIntentHover(e) {
@@ -314,6 +488,10 @@
 	panel.addEventListener('mouseover', onIntentHover);
 	panel.addEventListener('focusin', onIntentHover);
 
+	function isHash(a, hash) {
+		return a.hash === hash && a.pathname === window.location.pathname && a.hostname === window.location.hostname;
+	}
+
 	document.addEventListener('click', function (e) {
 		var t = e.target;
 		if (!t || !t.closest) {
@@ -327,7 +505,16 @@
 			open('teaser');
 			return;
 		}
+		if (t.closest('.ywa-back')) {
+			show(cfg.talk.f && !live.hidden ? talk : home);
+			return;
+		}
 		var a = t.closest('a');
+		if (talk && a && (a.hasAttribute('data-ywa-talk') || isHash(a, '#talk'))) {
+			e.preventDefault();
+			openTalk('link');
+			return;
+		}
 		if (a === launch) {
 			e.preventDefault();
 			if (opened) {
@@ -341,24 +528,27 @@
 			go(a);
 			return;
 		}
-		if (a && /#whatsapp$/.test(a.getAttribute('href') || '') && a.pathname === window.location.pathname && a.hostname === window.location.hostname) {
+		if (a && isHash(a, '#whatsapp')) {
 			e.preventDefault();
 			open('link');
 			return;
 		}
-		if (opened && !root.contains(t)) {
+		/* A click on the page does not cut a conversation. Only the panel's own buttons do. */
+		if (opened && !talking && !root.contains(t)) {
 			close(true);
 		}
 	});
 
 	document.addEventListener('keydown', function (e) {
-		if (opened && (e.key === 'Escape' || e.key === 'Esc')) {
+		if (opened && !talking && (e.key === 'Escape' || e.key === 'Esc')) {
 			close(true);
 		}
 	});
 
 	if (window.location.hash === '#whatsapp') {
 		open('link', true);
+	} else if (talk && window.location.hash === '#talk') {
+		openTalk('link');
 	}
 
 	/* Another floating button or bar in the same corner (back to top, a phone toolbar): sit just above it. */

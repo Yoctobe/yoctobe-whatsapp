@@ -8,12 +8,13 @@ A WhatsApp panel for WordPress that is built to convert. The site asks the visit
 - **Opens by itself at the right moment**: after 50% scroll on pages, or when a desktop visitor is about to leave. Once per visit, never after the visitor closes it. On phones a small prompt appears instead of the whole panel.
 - **QR code on desktop**, to continue on a phone.
 - **Block under blog posts** and a shortcode for buttons inside content.
+- **Voice agent** in the panel, when its address is set: the visitor leaves a name and email address, then talks on the page or calls on WhatsApp.
 - **Next free slot** in the panel, when a slots address is set.
 - **Google Analytics events**, and an optional click log for matching bookings to pages and campaigns.
 - **Stays out of the way of other buttons.** When a back-to-top button or a phone toolbar sits in the same corner, the launcher moves just above it.
 - **Your own launcher icon**, shown as it is and never recoloured, inside the coloured button or alone.
 - **One plugin for every site**, with presets for Yoctobe, Promed HIS, Prolab LIS and BlackFlow.
-- Small: about 3.5 KB of script and 2 KB of styles, compressed. No jQuery, no outside service. The QR script (8 KB) loads only on desktop, when the panel opens.
+- Small: about 4.5 KB of script and 3 KB of styles, compressed. No jQuery, no outside service. The QR script (8 KB) loads only on desktop, when the panel opens.
 - Every button is a plain WhatsApp link, so it still works when scripts are delayed or blocked.
 
 ## Setting up
@@ -52,7 +53,7 @@ When the visitor taps the free slot, the message also carries it, for example `P
 
 - `[yoctobe_whatsapp]` shows the block with every button. `title` and `text` replace its two lines.
 - `[yoctobe_whatsapp intent="DEMO" label="Book my demo"]` shows one button.
-- Any link or menu item that points to `#whatsapp` opens the panel.
+- Any link or menu item that points to `#whatsapp` opens the panel, and one to `#talk` opens it on the voice agent.
 
 ## Measuring
 
@@ -60,9 +61,23 @@ Google Analytics (or the data layer) receives:
 
 - `whatsapp_open` with `trigger` (`click`, `scroll`, `exit`, `time`, `teaser`, `link`)
 - `whatsapp_click` with `intent`, `ref`, `placement` (`panel`, `post`, `shortcode`, and the same with `-slot`) and `language`
+- `whatsapp_talk` with `step` (`open`, `here`, `call`) and `language`. No name, email or phone is ever sent to it
 - `whatsapp_teaser` when the phone prompt is shown
 
-Mark `whatsapp_click` as a key event to count conversions. The page also fires `ywa:open`, `ywa:click` and `ywa:teaser` for other scripts.
+Mark `whatsapp_click` as a key event to count conversions. The page also fires `ywa:open`, `ywa:click`, `ywa:talk` and `ywa:teaser` for other scripts.
+
+## Voice agent
+
+Under **Settings > WhatsApp panel > Voice agent**:
+
+- **Agent address**: in Rayan BI, open the voice agent and copy the line under "Or share its address". Change it at any time. Empty hides the button.
+- **Form for the details**, English and French: the address of a Rayan BI form without captcha, whose questions have the keys `first_name`, `email` and `phone`. With no form, the agent opens without asking for details.
+- **WhatsApp call**: a second button calls the agent on the panel's WhatsApp number, which must accept calls. WhatsApp opens call links on phones only, so a desktop visitor gets a QR code.
+- **Privacy policy**: linked under the form.
+
+The form and the agent are opened with the same `visitor` number, so Rayan BI links the conversation to the contact and the agent knows the name. When Rayan BI's `site.js` is on the site, its visitor number is reused. Otherwise a new one is made for each talk and is not stored. Closing the panel or going back ends the talk; a click elsewhere on the page does not.
+
+Themes and security plugins often send `Permissions-Policy: microphone=()`, which silences the agent. When an agent address is set, the plugin rewrites that one directive to allow this site and the agent's address, and leaves the rest of the header alone. If the web server itself adds the header, change it there.
 
 ## Optional addresses
 
